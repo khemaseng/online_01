@@ -1,4 +1,8 @@
 package kh.edu.istad.springrestapi.dto;
 
-public class UserCreateRequest {
+public record UserCreateRequest(
+        String username,
+        String password,
+        String name
+) {
 }

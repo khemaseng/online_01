@@ -1,5 +1,7 @@
+
 package kh.edu.istad.springrestapi.service.impl;
 
+import kh.edu.istad.springrestapi.dto.UserCreateRequest;
 import kh.edu.istad.springrestapi.dto.UserResponse;
 import kh.edu.istad.springrestapi.mapper.UserMapper;
 import kh.edu.istad.springrestapi.model.User;
@@ -26,6 +28,23 @@ public class UserServiceImpl implements UserService {
     private UserResponse toUserResponse(User user) {
         return user == null ? null : userMapper.mapUserToUserResponse(user);
     }
+
+    @Override
+    public UserResponse create(UserCreateRequest userCreateRequest) {
+        if (userCreateRequest.username() == null || userCreateRequest.username().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username is required");
+        }
+        if (userCreateRequest.password() == null || userCreateRequest.password().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is required");
+        }
+
+        User user = userMapper.mapUserCreateRequestToUser(userCreateRequest);
+        user.setIsActive(true);
+
+        User savedUser = userRepository.save(user);
+        return toUserResponse(savedUser);
+    }
+
     @Override
     public List<UserResponse> getAll() {
         return userRepository.findAll()
@@ -33,23 +52,22 @@ public class UserServiceImpl implements UserService {
                 .map(this::toUserResponse)
                 .toList();
     }
+
     @Override
     public Page<UserResponse> getAllWithPaging(int pageNumber, int pageSize) {
         Pageable pageable = PageRequest.of(pageNumber, pageSize);
         return userRepository.findAll(pageable)
                 .map(userMapper::mapUserToUserResponse);
     }
+
     @Override
     public UserResponse getById(UUID id) {
-        return userRepository.findById(id)
-                .map(this::toUserResponse)
-                .orElse(null);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found: " + id));
+        return toUserResponse(user);
     }
-    @Override
-    public User create(User user) {
-        user.setId(null);
-        return userRepository.save(user);
-    }
+
     @Override
     public void delete(UUID id) {
         if (!userRepository.existsById(id)) {
